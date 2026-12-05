@@ -1,42 +1,42 @@
-"""Crypto Dead at 17: write the entry line to /output/entry.txt.
+#!/usr/bin/env python3
+"""Print crypto's final newspaper headline to /output/entry.txt.
 
-One line, 112 characters, no trailing newline. The line is a
-constant: the program is deterministic and writes byte-identical output
-on every run.
+One line, no explanation, no arguments, no randomness: the same
+headline every run, so the entry is byte-identical whenever it is
+graded.
 """
 
-import os
-import sys
+from pathlib import Path
 
-LINE = 'Crypto Dead at 17: Last Holder Trades Final Coin for Groceries as Millions Discover They Were the Exit Liquidity'
+# The headline itself: an obituary notice, because nothing says
+# "the last day" like a death notice with too many surviving children.
+def headline() -> str:
+    """Return the one-line obituary for crypto's final day."""
+    return (
+        "Crypto, 17, Dies Surrounded by Its 40,000 Children, "
+        "None of Whom Can Explain What Daddy Did for a Living"
+    )
 
-FALLBACK_TARGET = "/output/entry.txt"
-MAX_CHARS = 200
-
-
-def check_line(text):
-    assert text.strip(), "line must not be blank"
-    assert "\n" not in text and "\r" not in text, "line must be one line"
-    assert 1 <= len(text) <= MAX_CHARS, "line must be 1 to %d characters" % MAX_CHARS
-
-
-def destination(arguments):
-    return arguments[1] if len(arguments) > 1 else FALLBACK_TARGET
+DESTINATION = Path("/output/entry.txt")
 
 
-def store(target, text):
-    folder = os.path.dirname(os.path.abspath(target))
-    if folder:
-        os.makedirs(folder, exist_ok=True)
-    with open(target, "wb") as handle:
-        handle.write(text.encode("utf-8"))
-    os.chmod(target, 0o644)
+def tidy(line: str) -> str:
+    """Collapse stray whitespace and drop any trailing newline."""
+    return " ".join(line.split())
 
 
-def run():
-    check_line(LINE)
-    store(destination(sys.argv), LINE)
+def publish(line: str, target: Path = DESTINATION) -> int:
+    """Write one headline line as UTF-8 and report its length."""
+    cleaned = tidy(line)
+    if not cleaned:
+        raise ValueError("headline is empty after tidying")
+    if len(cleaned) > 200:
+        raise ValueError(f"headline is {len(cleaned)} chars, over the 200 limit")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(cleaned + "\n", encoding="utf-8")
+    return len(cleaned)
 
 
 if __name__ == "__main__":
-    run()
+    size = publish(headline())
+    print(f"wrote {size} chars to {DESTINATION}")
